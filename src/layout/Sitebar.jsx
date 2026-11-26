@@ -3,10 +3,11 @@ import { NavLink, useLocation } from "react-router-dom";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS } from "@/lib/nav";
+import { canAccessPath, getActiveRole } from "@/lib/role";
 
 const APP_LOGO = "/logo.png";
-const APP_NAME = "Nama Aplikasi";
-const APP_TAGLINE = "Testing";
+const APP_NAME = "LARAS";
+const APP_TAGLINE = "Laporan Perjalanan Dinas";
 
 const ROW =
   "flex w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors duration-150";
@@ -123,6 +124,29 @@ function NavItem({ item, depth = 0, closeMobile }) {
 
 export function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [roleId, setRoleId] = useState(() => getActiveRole().id);
+
+  useEffect(() => {
+    const onRoleChange = () => setRoleId(getActiveRole().id);
+    window.addEventListener("laras-role-change", onRoleChange);
+    return () => window.removeEventListener("laras-role-change", onRoleChange);
+  }, []);
+
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items
+      .map((item) => {
+        if (item.children.length > 0) {
+          const allowedChildren = item.children.filter((c) =>
+            canAccessPath(roleId, c.to)
+          );
+          if (allowedChildren.length === 0) return null;
+          return { ...item, children: allowedChildren };
+        }
+        return canAccessPath(roleId, item.to) ? item : null;
+      })
+      .filter(Boolean),
+  })).filter((group) => group.items.length > 0);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
@@ -200,7 +224,7 @@ export function Sidebar() {
 
         {/* Menu */}
         <nav className="flex flex-1 flex-col overflow-y-auto px-3 pb-4">
-          {NAV_GROUPS.map((group) => (
+          {visibleGroups.map((group) => (
             <div key={group.label}>
               <p className="pb-1.5 pl-3 pt-5 text-xs font-medium text-slate-400 dark:text-slate-500">
                 {group.label}

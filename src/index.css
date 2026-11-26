@@ -128,3 +128,14 @@
     @apply font-sans;
     }
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body:has(.print-portal) > *:not(.print-portal) {
+    display: none !important;
+  }
+}

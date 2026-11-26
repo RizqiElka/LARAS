@@ -27,7 +27,7 @@ export function DatePickerID({
   }, []);
 
   useEffect(() => {
-    if (!disableHoliday) return;
+    if (!disableHoliday || typeof getConfiqHariLibur !== "function") return;
     getConfiqHariLibur()
       .then((res) => {
         const list = res?.data ?? res ?? [];

@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import MainLayout from "@/layout/MainLayout.jsx";
+import { canAccessPath, getActiveRole } from "@/lib/role";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "NamaApp";
 class ErrorBoundary extends Component {
@@ -85,6 +86,16 @@ const PAGES = Object.entries(modules).map(([file, loader]) => {
 
     return {
       default: function RoutedPage() {
+        const hasToken = Boolean(localStorage.getItem("token"));
+        if (withLayout && !hasToken) {
+          return <Navigate to="/login" replace />;
+        }
+
+        const role = getActiveRole();
+        if (withLayout && !canAccessPath(role.id, path)) {
+          return <Navigate to="/dashboard" replace />;
+        }
+
         return (
           <PageWithTitle title={title}>
             {withLayout ? (
