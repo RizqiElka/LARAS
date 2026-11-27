@@ -184,7 +184,6 @@ export default function SuratTugasFormModal({
                     onChange={(val) => handlePegawaiSlotChange(idx, val)}
                     valueKey="id"
                     labelKey="nama"
-                    secondaryKey="nip"
                     searchKeys={["nama", "nip", "unit_kerja"]}
                     placeholder={`Pilih Pegawai ${idx + 1}`}
                     searchPlaceholder="Cari nama / NIP..."
