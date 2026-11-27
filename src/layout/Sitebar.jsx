@@ -4,8 +4,9 @@ import { ChevronRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS } from "@/lib/nav";
 import { canAccessPath, getActiveRole } from "@/lib/role";
+import appLogo from "@/assets/logo.png";
 
-const APP_LOGO = "/logo.png";
+const APP_LOGO = appLogo;
 const APP_NAME = "LARAS";
 const APP_TAGLINE = "Laporan Perjalanan Dinas";
 

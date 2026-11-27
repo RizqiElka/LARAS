@@ -132,10 +132,27 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 14mm;
+    margin: 14mm 18mm 15mm 18mm;
+  }
+
+  html,
+  body {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    background: #ffffff !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
   }
 
   body:has(.print-portal) > *:not(.print-portal) {
     display: none !important;
+  }
+
+  .break-inside-avoid,
+  tr.break-inside-avoid,
+  div.break-inside-avoid,
+  li.break-inside-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }

@@ -1,5 +1,6 @@
-import { LogIn, ExternalLink, ShieldCheck } from "lucide-react";
+import { LogIn, ExternalLink } from "lucide-react";
 import { getSsoAuthorizeUrl } from "@/service/authService";
+import appLogo from "@/assets/logo.png";
 
 export const layout = false;
 export const title = "Masuk via BAPERAN";
@@ -16,9 +17,11 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-6 dark:bg-slate-950">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-700 text-white shadow-sm">
-          <ShieldCheck className="h-7 w-7" />
-        </div>
+        <img
+          src={appLogo}
+          alt="Logo LARAS"
+          className="mx-auto h-14 w-14 object-contain"
+        />
 
         <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
           LARAS BAPERAN
