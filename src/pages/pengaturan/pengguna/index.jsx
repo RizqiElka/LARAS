@@ -10,6 +10,7 @@ import {
   Building2,
   Briefcase,
   Check,
+  Mail,
 } from "lucide-react";
 import { getPengguna, updateRolePengguna, syncPengguna } from "@/service/penggunaService";
 import { SuccessAlert, ErrorAlert } from "@/utils/alert";
@@ -109,7 +110,7 @@ export default function PenggunaPage() {
         user_id: selectedPegawai.user_id,
         role: targetRole,
         nama: selectedPegawai.nama,
-        email: selectedPegawai.email,
+        email: selectedPegawai.email !== "-" ? selectedPegawai.email : null,
       };
       const res = await updateRolePengguna(payload);
       SuccessAlert("Berhasil", res.message || `Peran ${selectedPegawai.nama} berhasil diatur ke ${ROLE_CONFIG[targetRole]?.label}.`);
@@ -133,7 +134,7 @@ export default function PenggunaPage() {
         (r.nip && r.nip.toLowerCase().includes(s)) ||
         (r.jabatan && r.jabatan.toLowerCase().includes(s)) ||
         (r.unit_kerja && r.unit_kerja.toLowerCase().includes(s)) ||
-        (r.email && r.email.toLowerCase().includes(s));
+        (r.email && r.email !== "-" && r.email.toLowerCase().includes(s));
       return matchRole && matchSearch;
     });
   }, [rows, selectedRoleFilter, search]);
@@ -250,7 +251,7 @@ export default function PenggunaPage() {
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Cari berdasarkan nama, NIP, jabatan, atau bidang..."
+            placeholder="Cari berdasarkan nama, NIP, jabatan, bidang..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none transition focus:border-[#7a1329] focus:ring-2 focus:ring-[#7a1329]/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
@@ -261,35 +262,37 @@ export default function PenggunaPage() {
         </div>
       </div>
 
-      {/* Tabel Master Pegawai & Hak Akses */}
+      {/* Tabel Master Pegawai & Hak Akses (Jabatan & Bidang Terpisah) */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50/75 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
               <tr>
                 <th className="px-5 py-3 font-semibold">Pegawai (BAPERAN)</th>
-                <th className="px-5 py-3 font-semibold">Jabatan & Bidang</th>
-                <th className="px-5 py-3 font-semibold">Email Akun SSO</th>
-                <th className="px-5 py-3 font-semibold">Peran Akses LARAS</th>
-                <th className="px-5 py-3 text-right font-semibold">Aksi</th>
+                <th className="px-4 py-3 font-semibold">Jabatan</th>
+                <th className="px-4 py-3 font-semibold">Bidang / Unit Kerja</th>
+                <th className="px-4 py-3 font-semibold">Email Akun SSO</th>
+                <th className="px-4 py-3 font-semibold">Peran Akses LARAS</th>
+                <th className="px-4 py-3 text-right font-semibold">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {(loading || filteredRows.length === 0) && (
-                <TableEmpty colSpan={5} loading={loading} emptyText="Tidak ada data pegawai yang sesuai." />
+                <TableEmpty colSpan={6} loading={loading} emptyText="Tidak ada data pegawai yang sesuai." />
               )}
               {!loading &&
                 filteredRows.map((pegawai) => {
                   const roleConfig = ROLE_CONFIG[pegawai.role] || ROLE_CONFIG.user;
                   const RoleIcon = roleConfig.icon;
                   const initial = (pegawai.nama || "P").charAt(0).toUpperCase();
+                  const hasEmail = pegawai.email && pegawai.email !== "-";
 
                   return (
                     <tr
                       key={pegawai.nip || pegawai.user_id || pegawai.nama}
                       className="transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
                     >
-                      {/* Pegawai */}
+                      {/* Pegawai (Nama & NIP) */}
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -306,27 +309,36 @@ export default function PenggunaPage() {
                         </div>
                       </td>
 
-                      {/* Jabatan & Bidang */}
-                      <td className="px-5 py-3.5">
-                        <div className="space-y-0.5 text-xs">
-                          <div className="flex items-center gap-1.5 font-medium text-slate-800 dark:text-slate-200">
-                            <Briefcase className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                            <span>{pegawai.jabatan || "-"}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-slate-500">
-                            <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                            <span>{pegawai.unit_kerja || "-"}</span>
-                          </div>
+                      {/* Jabatan (Kolom Terpisah) */}
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200">
+                          <Briefcase className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <span>{pegawai.jabatan || "-"}</span>
                         </div>
                       </td>
 
-                      {/* Email SSO */}
-                      <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                        {pegawai.email || "-"}
+                      {/* Bidang / Unit Kerja (Kolom Terpisah) */}
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                          <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <span>{pegawai.unit_kerja || "-"}</span>
+                        </div>
+                      </td>
+
+                      {/* Email SSO murni (tidak ada NIP) */}
+                      <td className="px-4 py-3.5 text-xs">
+                        {hasEmail ? (
+                          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                            <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            <span>{pegawai.email}</span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic">-</span>
+                        )}
                       </td>
 
                       {/* Peran Akses */}
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-3.5">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${roleConfig.color}`}
                         >
@@ -336,7 +348,7 @@ export default function PenggunaPage() {
                       </td>
 
                       {/* Tombol Aksi */}
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-3.5 text-right">
                         <Button
                           size="sm"
                           variant="outline"
@@ -369,10 +381,19 @@ export default function PenggunaPage() {
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
               <p className="font-semibold text-slate-900 dark:text-slate-100">{selectedPegawai.nama}</p>
               <p className="font-mono text-xs text-slate-500">NIP. {selectedPegawai.nip || "-"}</p>
-              <div className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-                <p><strong>Jabatan:</strong> {selectedPegawai.jabatan || "-"}</p>
-                <p><strong>Unit Kerja:</strong> {selectedPegawai.unit_kerja || "-"}</p>
-                <p><strong>Email:</strong> {selectedPegawai.email || "-"}</p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <div>
+                  <span className="block font-medium text-slate-400">Jabatan:</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">{selectedPegawai.jabatan || "-"}</span>
+                </div>
+                <div>
+                  <span className="block font-medium text-slate-400">Bidang / Unit Kerja:</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">{selectedPegawai.unit_kerja || "-"}</span>
+                </div>
+                <div className="col-span-2">
+                  <span className="block font-medium text-slate-400">Email Akun SSO:</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">{selectedPegawai.email !== "-" ? selectedPegawai.email : "Tidak ada email"}</span>
+                </div>
               </div>
             </div>
 
