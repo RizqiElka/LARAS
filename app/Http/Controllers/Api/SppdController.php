@@ -64,6 +64,14 @@ class SppdController extends Controller
 
     public function store(Request $request)
     {
+        // Bersihkan format titik/simbol mata uang menggunakan regex
+        foreach (['uang_harian', 'biaya_transportasi', 'biaya_penginapan', 'biaya_lainnya'] as $key) {
+            if ($request->has($key)) {
+                $cleaned = preg_replace('/[^\d]/', '', (string) $request->input($key));
+                $request->merge([$key => $cleaned !== '' ? (int) $cleaned : 0]);
+            }
+        }
+
         $validated = $request->validate([
             'perjalanan_dinas_id' => 'required|exists:perjalanan_dinas,id',
             'uang_harian' => 'required|numeric|min:0',

@@ -15,6 +15,13 @@ class TarifPerwalController extends Controller
 
     public function store(Request $request)
     {
+        foreach (['uang_harian', 'biaya_transportasi', 'biaya_penginapan'] as $key) {
+            if ($request->has($key)) {
+                $cleaned = preg_replace('/[^\d]/', '', (string) $request->input($key));
+                $request->merge([$key => $cleaned !== '' ? (int) $cleaned : 0]);
+            }
+        }
+
         $validated = $request->validate([
             'nomor_perwal' => 'required|string|max:255',
             'golongan' => 'required|string|max:100',
@@ -30,6 +37,13 @@ class TarifPerwalController extends Controller
 
     public function update(Request $request, TarifPerwal $tarifPerwal)
     {
+        foreach (['uang_harian', 'biaya_transportasi', 'biaya_penginapan'] as $key) {
+            if ($request->has($key)) {
+                $cleaned = preg_replace('/[^\d]/', '', (string) $request->input($key));
+                $request->merge([$key => $cleaned !== '' ? (int) $cleaned : 0]);
+            }
+        }
+
         $validated = $request->validate([
             'nomor_perwal' => 'required|string|max:255',
             'golongan' => 'required|string|max:100',

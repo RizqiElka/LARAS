@@ -34,6 +34,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('sppd/{sppd}/kirim-verifikasi', [SppdController::class, 'kirimVerifikasi']);
 
         Route::apiResource('tarif-perwal', TarifPerwalController::class)->parameters(['tarif-perwal' => 'tarifPerwal']);
+        Route::post('pengguna/role', [PenggunaController::class, 'updateRole']);
+        Route::post('pengguna/sync', [PenggunaController::class, 'sync']);
         Route::apiResource('pengguna', PenggunaController::class);
     });
 

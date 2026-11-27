@@ -65,15 +65,22 @@ class SsoController extends Controller
                 ?? $remoteUser['username']
                 ?? $remoteUser['email'];
 
-            $role = $this->mapRole($remoteUser['role'] ?? 'user');
+            $existingUser = User::where('email', $remoteUser['email'])
+                ->orWhere(function ($q) use ($pegawai) {
+                    if (!empty($pegawai['nip'])) {
+                        $q->where('nip', $pegawai['nip']);
+                    }
+                })->first();
+
+            $role = $existingUser ? $existingUser->role : $this->mapRole($remoteUser['role'] ?? 'user');
 
             $user = User::updateOrCreate(
                 ['email' => $remoteUser['email']],
                 [
                     'name' => $name,
-                    'nip' => $pegawai['nip'] ?? null,
+                    'nip' => $pegawai['nip'] ?? $existingUser?->nip,
                     'role' => $role,
-                    'password' => Hash::make(Str::random(32)),
+                    'password' => $existingUser ? $existingUser->password : Hash::make(Str::random(32)),
                 ]
             );
 
