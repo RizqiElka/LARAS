@@ -18,7 +18,7 @@ class PenggunaController extends Controller
      */
     public function index(Request $request)
     {
-        // Sinkronisasi data dari API Bapperan jika cache belum ada atau force sync
+        // Sinkronisasi data dari API Bapperan jika diminta atau cache kosong
         $this->syncFromBapperan($request->boolean('sync'));
 
         $query = PegawaiCache::query();
@@ -28,7 +28,8 @@ class PenggunaController extends Controller
                 $q->where('nama', 'like', "%{$s}%")
                     ->orWhere('nip', 'like', "%{$s}%")
                     ->orWhere('jabatan', 'like', "%{$s}%")
-                    ->orWhere('unit_kerja', 'like', "%{$s}%");
+                    ->orWhere('unit_kerja', 'like', "%{$s}%")
+                    ->orWhere('email', 'like', "%{$s}%");
             });
         }
 
@@ -45,6 +46,14 @@ class PenggunaController extends Controller
                 $matchedUserIds[] = $user->id;
             }
 
+            // Tentukan email murni (JANGAN gunakan NIP sebagai email)
+            $email = null;
+            if ($user && !empty($user->email) && !str_ends_with($user->email, '@laras.local') && !str_contains($user->email, (string) $p->nip)) {
+                $email = $user->email;
+            } elseif (!empty($p->email)) {
+                $email = $p->email;
+            }
+
             $result[] = [
                 'pegawai_id' => $p->id,
                 'nip' => $p->nip,
@@ -53,7 +62,7 @@ class PenggunaController extends Controller
                 'golongan' => $p->golongan,
                 'unit_kerja' => $p->unit_kerja,
                 'user_id' => $user?->id,
-                'email' => $user?->email ?? ($p->nip ? "{$p->nip}@pekalongankota.go.id" : '-'),
+                'email' => $email ?: '-',
                 'role' => $user?->role ?? 'user',
                 'is_active' => (bool) $user,
             ];
@@ -62,6 +71,7 @@ class PenggunaController extends Controller
         // Tambahkan local user yang mungkin belum terdaftar di cache pegawai
         $unmatchedUsers = User::whereNotIn('id', $matchedUserIds)->get();
         foreach ($unmatchedUsers as $u) {
+            $userEmail = (!empty($u->email) && !str_ends_with($u->email, '@laras.local')) ? $u->email : '-';
             $result[] = [
                 'pegawai_id' => null,
                 'nip' => $u->nip,
@@ -70,7 +80,7 @@ class PenggunaController extends Controller
                 'golongan' => '-',
                 'unit_kerja' => 'Internal LARAS',
                 'user_id' => $u->id,
-                'email' => $u->email,
+                'email' => $userEmail,
                 'role' => $u->role,
                 'is_active' => true,
             ];
@@ -106,7 +116,7 @@ class PenggunaController extends Controller
             'nip' => 'nullable|string',
             'user_id' => 'nullable|integer',
             'role' => 'required|in:super_admin,admin,user,sekretaris',
-            'email' => 'nullable|email',
+            'email' => 'nullable|string',
             'nama' => 'nullable|string',
         ]);
 
@@ -121,20 +131,32 @@ class PenggunaController extends Controller
 
         $pegawai = !empty($validated['nip']) ? PegawaiCache::where('nip', $validated['nip'])->first() : null;
         $nama = $pegawai?->nama ?? $validated['nama'] ?? ($user?->name ?? 'Pegawai');
-        $email = $validated['email'] ?? ($user?->email ?? ($validated['nip'] ? "{$validated['nip']}@pekalongankota.go.id" : 'user@pekalongankota.go.id'));
+
+        // Cari email asli
+        $realEmail = null;
+        if (!empty($validated['email']) && $validated['email'] !== '-' && filter_var($validated['email'], FILTER_VALIDATE_EMAIL)) {
+            $realEmail = $validated['email'];
+        } elseif (!empty($pegawai?->email)) {
+            $realEmail = $pegawai->email;
+        } elseif ($user && !empty($user->email) && !str_ends_with($user->email, '@laras.local') && !str_contains($user->email, (string) ($validated['nip'] ?? ''))) {
+            $realEmail = $user->email;
+        }
+
+        // Jika user belum punya akun, butuh email unik untuk database
+        $dbEmail = $realEmail ?: ($user?->email ?: ('pegawai_' . substr(md5($validated['nip'] ?? uniqid()), 0, 8) . '@laras.local'));
 
         if ($user) {
             $user->update([
                 'role' => $validated['role'],
                 'name' => $nama,
                 'nip' => $validated['nip'] ?? $user->nip,
-                'email' => $user->email ?: $email,
+                'email' => $realEmail ?: $user->email,
             ]);
         } else {
             $user = User::create([
                 'name' => $nama,
                 'nip' => $validated['nip'] ?? null,
-                'email' => $email,
+                'email' => $dbEmail,
                 'role' => $validated['role'],
                 'password' => Hash::make('password'),
             ]);
@@ -168,10 +190,6 @@ class PenggunaController extends Controller
 
     private function syncFromBapperan(bool $force = false): bool
     {
-        if (!$force && PegawaiCache::count() > 0) {
-            return true;
-        }
-
         $url = env('BAPPERAN_PEGAWAI_URL', 'http://localhost:8000/api/sso/master-pegawai');
         if (!$url) {
             return false;
@@ -205,10 +223,15 @@ class PenggunaController extends Controller
 
                 $golongan = $item['golongan'] ?? $item['golongan_pangkat'] ?? 'Golongan III';
 
+                // Ambil email akun jika disediakan oleh Bapperan (JANGAN buat email dari NIP)
+                $userObj = $item['user'] ?? [];
+                $email = $userObj['email'] ?? $item['email'] ?? null;
+
                 PegawaiCache::updateOrCreate(
                     ['nip' => (string) $nip],
                     [
                         'nama' => (string) $nama,
+                        'email' => $email,
                         'jabatan' => (string) $jabatan,
                         'golongan' => (string) $golongan,
                         'unit_kerja' => (string) $unitKerja,

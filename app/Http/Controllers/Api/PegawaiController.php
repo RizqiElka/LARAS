@@ -101,11 +101,14 @@ class PegawaiController extends Controller
                     : ($item['unit_kerja'] ?? '-');
 
                 $golongan = $item['golongan'] ?? $item['golongan_pangkat'] ?? 'Golongan III';
+                $userObj = $item['user'] ?? [];
+                $email = $userObj['email'] ?? $item['email'] ?? null;
 
                 PegawaiCache::updateOrCreate(
                     ['nip' => (string) $nip],
                     [
                         'nama' => (string) $nama,
+                        'email' => $email,
                         'jabatan' => (string) $jabatan,
                         'golongan' => (string) $golongan,
                         'unit_kerja' => (string) $unitKerja,
