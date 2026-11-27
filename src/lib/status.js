@@ -8,12 +8,37 @@ export const STATUS_COLORS = {
   "Selesai": "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300",
 };
 
+/**
+ * Format angka atau string angka ke format Rupiah menggunakan Regex:
+ * Contoh: 1500000 -> "Rp 1.500.000"
+ */
 export function formatRupiah(value) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(Number(value || 0));
+  if (value === null || value === undefined || value === "") return "Rp 0";
+  const numStr = String(value).replace(/[^0-9.-]/g, "");
+  const num = Math.round(Number(numStr) || 0);
+  const formatted = String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `Rp ${formatted}`;
+}
+
+/**
+ * Regex formatter untuk input live (saat pengguna mengetik):
+ * Contoh: "1500000" -> "1.500.000"
+ */
+export function formatUangRegex(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const digits = String(value).replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/**
+ * Regex parser untuk mengubah string uang bertitik menjadi integer angka:
+ * Contoh: "1.500.000" -> 1500000
+ */
+export function parseUangRegex(value) {
+  if (value === null || value === undefined || value === "") return 0;
+  const digits = String(value).replace(/\D/g, "");
+  return digits ? parseInt(digits, 10) : 0;
 }
 
 export function formatTanggalID(dateStr) {

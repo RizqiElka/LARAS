@@ -7,7 +7,7 @@ import {
   deleteTarifPerwal,
 } from "@/service/tarifPerwalService";
 import { SuccessAlert, ErrorAlert, ConfirmAlert } from "@/utils/alert";
-import { formatRupiah, formatTanggalID } from "@/lib/status";
+import { formatRupiah, formatTanggalID, formatUangRegex, parseUangRegex } from "@/lib/status";
 import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/shared/PageHeader";
 import Modal from "@/components/shared/Modal";
@@ -174,13 +174,37 @@ export default function TarifPerwalPage() {
           </div>
           <div className="grid grid-cols-3 gap-3">
             <FormField label="Uang Harian" required>
-              <input required type="number" value={form.uang_harian} onChange={(e) => setForm({ ...form, uang_harian: e.target.value })} className={INPUT_CLASS} />
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={formatUangRegex(form.uang_harian)}
+                onChange={(e) => setForm({ ...form, uang_harian: parseUangRegex(e.target.value) })}
+                className={INPUT_CLASS}
+              />
             </FormField>
             <FormField label="Transportasi" required>
-              <input required type="number" value={form.biaya_transportasi} onChange={(e) => setForm({ ...form, biaya_transportasi: e.target.value })} className={INPUT_CLASS} />
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={formatUangRegex(form.biaya_transportasi)}
+                onChange={(e) => setForm({ ...form, biaya_transportasi: parseUangRegex(e.target.value) })}
+                className={INPUT_CLASS}
+              />
             </FormField>
             <FormField label="Penginapan" required>
-              <input required type="number" value={form.biaya_penginapan} onChange={(e) => setForm({ ...form, biaya_penginapan: e.target.value })} className={INPUT_CLASS} />
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={formatUangRegex(form.biaya_penginapan)}
+                onChange={(e) => setForm({ ...form, biaya_penginapan: parseUangRegex(e.target.value) })}
+                className={INPUT_CLASS}
+              />
             </FormField>
           </div>
           <FormField label="Berlaku Mulai" required>
