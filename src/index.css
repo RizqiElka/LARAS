@@ -155,4 +155,9 @@
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+
+  .page-break {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
 }
