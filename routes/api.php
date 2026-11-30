@@ -24,6 +24,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:super_admin,admin')->group(function () {
         Route::get('pegawai', [PegawaiController::class, 'index']);
         Route::post('pegawai/sync', [PegawaiController::class, 'sync']);
+        Route::post('pegawai/eksternal', [PegawaiController::class, 'storeEksternal']);
         Route::apiResource('surat-tugas', SuratTugasController::class)->parameters(['surat-tugas' => 'suratTugas']);
     });
 

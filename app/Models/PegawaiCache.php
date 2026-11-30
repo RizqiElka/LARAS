@@ -6,5 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class PegawaiCache extends Model
 {
-    protected $fillable = ['nip', 'nama', 'email', 'jabatan', 'golongan', 'unit_kerja'];
+    protected $fillable = [
+        'nip',
+        'nama',
+        'instansi',
+        'email',
+        'jabatan',
+        'golongan',
+        'unit_kerja',
+        'is_eksternal',
+    ];
+
+    protected $casts = [
+        'is_eksternal' => 'boolean',
+    ];
 }

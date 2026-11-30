@@ -26,14 +26,53 @@ class PegawaiController extends Controller
             $query->where(function ($q) use ($s) {
                 $q->where('nama', 'like', "%{$s}%")
                     ->orWhere('nip', 'like', "%{$s}%")
+                    ->orWhere('instansi', 'like', "%{$s}%")
                     ->orWhere('unit_kerja', 'like', "%{$s}%");
             });
         }
 
         return response()->json([
             'source' => $source,
-            'data' => $query->orderBy('nama')->get(),
+            'data' => $query->orderBy('is_eksternal')->orderBy('nama')->get(),
         ]);
+    }
+
+    public function storeEksternal(Request $request)
+    {
+        $validated = $request->validate([
+            'nama' => 'required|string|max:255',
+            'instansi' => 'required|string|max:255',
+            'jabatan' => 'required|string|max:255',
+            'golongan' => 'nullable|string|max:100',
+            'nip' => 'nullable|string|max:50',
+            'unit_kerja' => 'nullable|string|max:255',
+        ]);
+
+        $nip = !empty($validated['nip']) ? trim($validated['nip']) : null;
+        if ($nip) {
+            $existing = PegawaiCache::where('nip', $nip)->first();
+            if ($existing) {
+                return response()->json([
+                    'message' => "Pegawai dengan NIP {$nip} sudah terdaftar ({$existing->nama}).",
+                    'data' => $existing,
+                ], 422);
+            }
+        }
+
+        $pegawai = PegawaiCache::create([
+            'nama' => $validated['nama'],
+            'instansi' => $validated['instansi'],
+            'jabatan' => $validated['jabatan'],
+            'golongan' => $validated['golongan'] ?: '-',
+            'nip' => $nip,
+            'unit_kerja' => $validated['unit_kerja'] ?: $validated['instansi'],
+            'is_eksternal' => true,
+        ]);
+
+        return response()->json([
+            'message' => 'Pegawai luar instansi berhasil ditambahkan',
+            'data' => $pegawai,
+        ], 201);
     }
 
     public function sync()
@@ -44,14 +83,14 @@ class PegawaiController extends Controller
             return response()->json([
                 'source' => 'cache',
                 'message' => 'API Bapperan tidak tersedia, menampilkan data cache terakhir.',
-                'data' => PegawaiCache::orderBy('nama')->get(),
+                'data' => PegawaiCache::orderBy('is_eksternal')->orderBy('nama')->get(),
             ], 503);
         }
 
         return response()->json([
             'source' => 'api',
             'message' => 'Sinkronisasi dari API Bapperan berhasil.',
-            'data' => PegawaiCache::orderBy('nama')->get(),
+            'data' => PegawaiCache::orderBy('is_eksternal')->orderBy('nama')->get(),
         ]);
     }
 
@@ -108,10 +147,12 @@ class PegawaiController extends Controller
                     ['nip' => (string) $nip],
                     [
                         'nama' => (string) $nama,
+                        'instansi' => 'Bapperida Kota Pekalongan',
                         'email' => $email,
                         'jabatan' => (string) $jabatan,
                         'golongan' => (string) $golongan,
                         'unit_kerja' => (string) $unitKerja,
+                        'is_eksternal' => false,
                     ]
                 );
             }
