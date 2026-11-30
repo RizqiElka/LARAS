@@ -168,7 +168,12 @@ export default function SppdPrintModal({ item, onClose }) {
                   </td>
                   <td colSpan={2} className="py-1 px-1.5 align-top">
                     <p>{pegawaiUtama?.golongan || "-"}</p>
-                    <p>{pegawaiUtama?.jabatan || "-"} / Bapperida Kota Pekalongan</p>
+                    <p>
+                      {pegawaiUtama?.jabatan || "-"} /{" "}
+                      {pegawaiUtama?.is_eksternal && pegawaiUtama?.instansi
+                        ? pegawaiUtama.instansi
+                        : "Bapperida Kota Pekalongan"}
+                    </p>
                     <p>-</p>
                   </td>
                 </tr>
@@ -235,7 +240,10 @@ export default function SppdPrintModal({ item, onClose }) {
                     <tr key={idx} className="border-b border-black">
                       <td className="border-r border-black py-1 px-1.5 align-top">{p.nama}</td>
                       <td className="border-r border-black py-1 px-1.5 align-top">{p.tanggal_lahir || "-"}</td>
-                      <td className="py-1 px-1.5 align-top">{p.jabatan || "-"}</td>
+                      <td className="py-1 px-1.5 align-top">
+                        {p.jabatan || "-"}
+                        {p.is_eksternal && p.instansi ? ` (${p.instansi})` : ""}
+                      </td>
                     </tr>
                   ))
                 ) : (

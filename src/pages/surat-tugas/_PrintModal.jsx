@@ -136,7 +136,10 @@ export default function SuratTugasPrintModal({ item, onClose }) {
                               <tr>
                                 <td className="py-0.5 align-top">Jabatan</td>
                                 <td className="py-0.5 align-top">:</td>
-                                <td className="py-0.5 align-top">{p.jabatan || "-"}</td>
+                                <td className="py-0.5 align-top">
+                                  {p.jabatan || "-"}
+                                  {p.is_eksternal && p.instansi ? ` / ${p.instansi}` : ""}
+                                </td>
                               </tr>
                             </tbody>
                           </table>

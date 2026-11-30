@@ -267,6 +267,7 @@ export default function SuratTugasPage() {
         pegawaiList={pegawaiList}
         saving={saving}
         onSubmit={handleSubmit}
+        onPegawaiAdded={(newPegawai) => setPegawaiList((prev) => [newPegawai, ...prev])}
       />
 
       <SuratTugasPrintModal item={previewItem} onClose={() => setPreviewItem(null)} />

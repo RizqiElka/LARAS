@@ -134,14 +134,21 @@ export default function SearchSelect({
                                             onChange(optValue);
                                             close();
                                         }}
-                                        title={o[labelKey]}
+                                        title={o[labelKey] + (o.instansi ? ` (${o.instansi})` : "")}
                                         className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-[#7a1329]/10 hover:text-[#7a1329] dark:hover:bg-[#7a1329]/20 dark:hover:text-[#e07a8f] ${
                                             isSelected
                                                 ? "bg-[#7a1329]/10 font-medium text-[#7a1329] dark:text-[#e07a8f]"
                                                 : "text-slate-700 dark:text-slate-200"
                                         }`}
                                     >
-                                        <span className="min-w-0 flex-1 truncate">{o[labelKey]}</span>
+                                        <div className="min-w-0 flex-1">
+                                            <span className="truncate block font-medium">{o[labelKey]}</span>
+                                            {o.is_eksternal && (
+                                                <span className="text-[11px] text-amber-600 dark:text-amber-400 block truncate">
+                                                    {o.instansi || "Luar Instansi"} {o.jabatan ? `• ${o.jabatan}` : ""}
+                                                </span>
+                                            )}
+                                        </div>
                                         {secondary ? (
                                             <span className="shrink-0 text-xs opacity-70">{secondary}</span>
                                         ) : null}
