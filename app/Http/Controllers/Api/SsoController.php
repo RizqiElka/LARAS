@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\PegawaiCache;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -28,7 +29,7 @@ class SsoController extends Controller
             ], 422);
         }
 
-        $bapperanUrl = rtrim(env('BAPPERAN_SSO_URL', 'http://localhost:8002'), '/');
+        $bapperanUrl = rtrim(env('BAPPERAN_SSO_URL', 'http://localhost:8000'), '/');
 
         try {
             if ($request->filled('code')) {
@@ -45,8 +46,9 @@ class SsoController extends Controller
             }
 
             if (!$response->successful()) {
+                $msg = $response->json('message') ?? 'Sesi SSO tidak valid atau kedaluwarsa.';
                 return response()->json([
-                    'message' => $response->json('message') ?? 'Sesi SSO tidak valid atau kedaluwarsa.',
+                    'message' => $msg,
                 ], $response->status());
             }
 
@@ -54,18 +56,27 @@ class SsoController extends Controller
             $remoteUser = $payload['user'] ?? (isset($payload['email']) ? $payload : null);
             $pegawai = $payload['pegawai'] ?? null;
 
-            if (!$remoteUser || empty($remoteUser['email'])) {
+            if (!$remoteUser) {
                 return response()->json([
-                    'message' => 'Data user dari BAPERAN tidak lengkap.',
+                    'message' => 'Data user dari BAPERAN tidak valid.',
+                ], 422);
+            }
+
+            $email = $remoteUser['email']
+                ?? (!empty($remoteUser['username']) ? $remoteUser['username'] . '@bapperida.pekalongankota.go.id' : null);
+
+            if (!$email) {
+                return response()->json([
+                    'message' => 'Email atau username akun BAPERAN tidak ditemukan.',
                 ], 422);
             }
 
             $name = $pegawai['nama_lengkap']
                 ?? $pegawai['nama']
                 ?? $remoteUser['username']
-                ?? $remoteUser['email'];
+                ?? $email;
 
-            $existingUser = User::where('email', $remoteUser['email'])
+            $existingUser = User::where('email', $email)
                 ->orWhere(function ($q) use ($pegawai) {
                     if (!empty($pegawai['nip'])) {
                         $q->where('nip', $pegawai['nip']);
@@ -75,7 +86,7 @@ class SsoController extends Controller
             $role = $existingUser ? $existingUser->role : $this->mapRole($remoteUser['role'] ?? 'user');
 
             $user = User::updateOrCreate(
-                ['email' => $remoteUser['email']],
+                ['email' => $email],
                 [
                     'name' => $name,
                     'nip' => $pegawai['nip'] ?? $existingUser?->nip,
@@ -83,6 +94,29 @@ class SsoController extends Controller
                     'password' => $existingUser ? $existingUser->password : Hash::make(Str::random(32)),
                 ]
             );
+
+            // Auto-cache data pegawai ke tabel lokal
+            if ($pegawai && !empty($pegawai['nip'])) {
+                $jabatan = is_array($pegawai['jabatan'] ?? null)
+                    ? ($pegawai['jabatan']['nama_jabatan'] ?? '-')
+                    : ($pegawai['jabatan'] ?? '-');
+                $bidang = is_array($pegawai['bidang'] ?? null)
+                    ? ($pegawai['bidang']['nama_bidang'] ?? $pegawai['bidang']['singkatan'] ?? '-')
+                    : ($pegawai['bidang'] ?? '-');
+
+                PegawaiCache::updateOrCreate(
+                    ['nip' => (string) $pegawai['nip']],
+                    [
+                        'nama' => (string) ($pegawai['nama_lengkap'] ?? $pegawai['nama'] ?? $name),
+                        'instansi' => 'Bapperida Kota Pekalongan',
+                        'email' => $remoteUser['email'] ?? null,
+                        'jabatan' => (string) $jabatan,
+                        'golongan' => (string) ($pegawai['golongan'] ?? $pegawai['golongan_pangkat'] ?? 'Golongan III'),
+                        'unit_kerja' => (string) $bidang,
+                        'is_eksternal' => false,
+                    ]
+                );
+            }
 
             $token = $user->createToken('laras-sso')->plainTextToken;
 
@@ -99,7 +133,7 @@ class SsoController extends Controller
             ]);
         } catch (Throwable $e) {
             return response()->json([
-                'message' => 'Gagal menghubungi server SSO BAPERAN.',
+                'message' => 'Gagal menghubungi server SSO BAPERAN (' . $e->getMessage() . ')',
             ], 502);
         }
     }
