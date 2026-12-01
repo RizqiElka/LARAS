@@ -22,6 +22,18 @@ export const ROLE_PERMISSIONS = {
 const KEY = "laras_active_role";
 
 export function getActiveRole() {
+  try {
+    const rawUser = localStorage.getItem("laras_user");
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      if (parsed?.role) {
+        const match = ROLES.find((r) => r.id === parsed.role);
+        if (match) return match;
+      }
+    }
+  } catch {
+    // Abaikan jika JSON tidak valid
+  }
   const saved = localStorage.getItem(KEY);
   return ROLES.find((r) => r.id === saved) || ROLES[2];
 }

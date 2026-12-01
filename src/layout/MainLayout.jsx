@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sun, Moon, User, LogOut, ChevronDown, ShieldCheck } from "lucide-react";
+import { Sun, Moon, User, LogOut, ChevronDown } from "lucide-react";
 import { Sidebar } from "@/layout/Sitebar";
 import { cn } from "@/lib/utils";
-import { ROLES, getActiveRole, setActiveRole } from "@/lib/role";
+import { getActiveRole } from "@/lib/role";
 import { clearAuthSession, getStoredUser } from "@/service/authService";
 
 const FOCUS =
@@ -163,28 +163,7 @@ export default function MainLayout({ children }) {
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="relative z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white pl-16 pr-4 dark:border-slate-700 dark:bg-slate-900 md:pl-5 md:pr-5">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <ShieldCheck className="h-4 w-4 text-rose-700 dark:text-rose-400" />
-            <span className="hidden sm:inline">Peran:</span>
-            {storedUser?.role === "super_admin" ? (
-              <select
-                value={role.id}
-                onChange={(e) => setActiveRole(e.target.value)}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 outline-none focus:border-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              >
-                {ROLES.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                {role.label}
-              </span>
-            )}
-          </div>
+        <header className="relative z-20 flex h-14 shrink-0 items-center justify-end gap-2 border-b border-slate-200 bg-white pl-16 pr-4 dark:border-slate-700 dark:bg-slate-900 md:pl-5 md:pr-5">
           <div className="flex items-center gap-2">
             <ThemeButton dark={dark} onToggle={() => setDark((d) => !d)} />
             <div className="mx-1 h-6 border-l border-slate-200 dark:border-slate-700" />
