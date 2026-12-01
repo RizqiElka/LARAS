@@ -12,13 +12,20 @@ use Illuminate\Http\Request;
 
 class SppdController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $data = PerjalananDinas::with(['suratTugas.pegawai', 'sppd', 'laporan'])
-            ->latest()
-            ->get();
+        $query = PerjalananDinas::with(['suratTugas.pegawai', 'sppd', 'laporan'])->latest();
 
-        return response()->json(['data' => $data]);
+        $user = $request->user();
+        if ($user && $user->role === 'user') {
+            if ($user->nip) {
+                $query->whereHas('suratTugas.pegawai', fn ($q) => $q->where('nip', $user->nip));
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
+        return response()->json(['data' => $query->get()]);
     }
 
     public function hitungTarif(Request $request)

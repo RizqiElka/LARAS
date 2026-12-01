@@ -15,6 +15,15 @@ class SuratTugasController extends Controller
     {
         $query = SuratTugas::with(['pegawai', 'perjalananDinas'])->latest();
 
+        $user = $request->user();
+        if ($user && $user->role === 'user') {
+            if ($user->nip) {
+                $query->whereHas('pegawai', fn ($q) => $q->where('nip', $user->nip));
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
         if ($request->filled('search')) {
             $s = $request->search;
             $query->where(function ($q) use ($s) {

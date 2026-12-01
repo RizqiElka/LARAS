@@ -21,15 +21,21 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('dashboard', [DashboardController::class, 'index']);
 
+    Route::get('surat-tugas', [SuratTugasController::class, 'index']);
+    Route::get('surat-tugas/{suratTugas}', [SuratTugasController::class, 'show']);
+    Route::get('sppd', [SppdController::class, 'index']);
+
     Route::middleware('role:super_admin,admin')->group(function () {
         Route::get('pegawai', [PegawaiController::class, 'index']);
         Route::post('pegawai/sync', [PegawaiController::class, 'sync']);
         Route::post('pegawai/eksternal', [PegawaiController::class, 'storeEksternal']);
-        Route::apiResource('surat-tugas', SuratTugasController::class)->parameters(['surat-tugas' => 'suratTugas']);
+        Route::post('surat-tugas', [SuratTugasController::class, 'store']);
+        Route::put('surat-tugas/{suratTugas}', [SuratTugasController::class, 'update']);
+        Route::patch('surat-tugas/{suratTugas}', [SuratTugasController::class, 'update']);
+        Route::delete('surat-tugas/{suratTugas}', [SuratTugasController::class, 'destroy']);
     });
 
     Route::middleware('role:super_admin')->group(function () {
-        Route::get('sppd', [SppdController::class, 'index']);
         Route::post('sppd', [SppdController::class, 'store']);
         Route::post('sppd/hitung-tarif', [SppdController::class, 'hitungTarif']);
         Route::post('sppd/{sppd}/kirim-verifikasi', [SppdController::class, 'kirimVerifikasi']);
