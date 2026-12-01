@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { Printer } from "lucide-react";
 import Modal from "@/components/shared/Modal";
 import { Button } from "@/components/ui/button";
@@ -20,66 +19,25 @@ export default function SuratTugasPrintModal({ item, onClose }) {
 
   const pegawaiList = item?.pegawai || [];
 
-  // Deteksi otomatis apakah penugasan ini mencakup Kepala Dinas / Badan (ANDRIANTO, ST, MT)
-  const isKepalaDinasDetected = pegawaiList.some((p) => {
+  // Otomatis mengikuti jabatan pegawai yang melakukan perjalanan dinas
+  const isFormatKepalaDinas = pegawaiList.some((p) => {
     const jabatan = (p?.jabatan || "").toLowerCase();
-    const nama = (p?.nama || "").toUpperCase();
-    const nip = (p?.nip || "").replace(/\s+/g, "");
     return (
       jabatan.includes("kepala bapperida") ||
       jabatan.includes("kepala badan") ||
-      nama.includes("ANDRIANTO") ||
-      nip === "197301111998031006"
+      jabatan.includes("kepala dinas")
     );
   });
-
-  const [isFormatKepalaDinas, setIsFormatKepalaDinas] = useState(isKepalaDinasDetected);
-
-  useEffect(() => {
-    setIsFormatKepalaDinas(isKepalaDinasDetected);
-  }, [isKepalaDinasDetected, item]);
 
   return (
     <Modal open={Boolean(item)} onClose={onClose} size="xl" printMode>
       {item && (
         <div className="mx-auto w-full max-w-[210mm] font-['Segoe_UI',Tahoma,Geneva,Verdana,sans-serif] text-[10.5pt] leading-[1.4] text-black print:max-w-none">
           {/* Header Kontrol Layar (Sembunyi saat cetak) */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 print:hidden dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Format Surat:
-              </span>
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs dark:border-slate-700 dark:bg-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsFormatKepalaDinas(false)}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                    !isFormatKepalaDinas
-                      ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100"
-                      : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-                  }`}
-                >
-                  Pegawai Biasa (Kop Bapperida)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsFormatKepalaDinas(true)}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                    isFormatKepalaDinas
-                      ? "bg-[#7a1329] text-white shadow-sm"
-                      : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-                  }`}
-                >
-                  Kepala Dinas (Kop Setda)
-                </button>
-              </div>
-              {isKepalaDinasDetected && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                  Kepala Dinas Terdeteksi
-                </span>
-              )}
-            </div>
-
+          <div className="mb-4 flex items-center justify-between print:hidden">
+            <span className="text-xs font-medium text-slate-500">
+              Pratinjau Dokumen Surat Tugas (A4)
+            </span>
             <div className="flex gap-2">
               <Button
                 size="sm"
