@@ -16,6 +16,15 @@ class PerjalananDinasController extends Controller
     {
         $query = PerjalananDinas::with(['suratTugas.pegawai', 'sppd', 'laporan.fotos'])->latest();
 
+        $user = $request->user();
+        if ($user && $user->role === 'user') {
+            if ($user->nip) {
+                $query->whereHas('suratTugas.pegawai', fn ($q) => $q->where('nip', $user->nip));
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
