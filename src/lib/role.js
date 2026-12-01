@@ -15,7 +15,7 @@ export const ROLE_PERMISSIONS = {
     "/pengaturan",
   ],
   admin: ["/dashboard", "/surat-tugas", "/perjalanan-dinas"],
-  user: ["/dashboard", "/perjalanan-dinas"],
+  user: ["/dashboard", "/surat-tugas", "/sppd", "/perjalanan-dinas"],
   sekretaris: ["/dashboard", "/perjalanan-dinas", "/verifikasi"],
 };
 
